@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PillPal - Prototype Control Panel</title>
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --danger: #ef4444;
+            --danger-dark: #dc2626;
+            --vibrant-green: #00e676;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --success: #22c55e;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* Logo Wrapper & Vibrant Green Styling */
+        .logo-wrapper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            padding: 10px 60px;
+        }
+
+        .logo {
+            margin: 0;
+            font-size: 3.8rem;
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(135deg, #00e676, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.25));
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        filter 0.35s ease;
+        }
+
+        .logo-wrapper:hover .logo {
+            transform: scale(1.08);
+            filter: drop-shadow(0 6px 18px rgba(0, 230, 118, 0.55));
+        }
+
+        /* Pop-out Pills on Hover */
+        .pill {
+            position: absolute;
+            width: 34px;
+            height: 16px;
+            border-radius: 20px;
+            opacity: 0;
+            pointer-events: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .pill-left {
+            left: 35px;
+            background: linear-gradient(90deg, #00e676 50%, #ffffff 50%);
+            border: 2px solid #059669;
+            transform: translateX(25px) scale(0.4) rotate(0deg);
+        }
+
+        .pill-right {
+            right: 35px;
+            background: linear-gradient(90deg, #fbbf24 50%, #00e676 50%);
+            border: 2px solid #059669;
+            transform: translateX(-25px) scale(0.4) rotate(0deg);
+        }
+
+        .logo-wrapper:hover .pill-left {
+            opacity: 1;
+            transform: translateX(-18px) scale(1.1) rotate(-25deg);
+        }
+
+        .logo-wrapper:hover .pill-right {
+            opacity: 1;
+            transform: translateX(18px) scale(1.1) rotate(25deg);
+        }
+
+        header p {
+            color: var(--text-light);
+            margin-top: 2px;
+            font-weight: 500;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+        }
+
+        /* Centered Modal Overlay with Background Blur */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-box {
+            background-color: #ffffff;
+            border: 2px solid var(--primary);
+            border-radius: 16px;
+            padding: 30px 25px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-icon {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .modal-box p {
+            margin: 0 0 22px 0;
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .btn-ok {
+            width: auto;
+            min-width: 120px;
+            padding: 10px 30px;
+            margin-top: 0;
+            font-size: 16px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background-color: #dcfce7;
+            color: #166534;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.9; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.9; }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .plans-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        @media (max-width: 650px) {
+            .grid, .plans-grid {
+                grid-template-columns: 1fr;
+            }
+            .logo {
+                font-size: 3rem;
+            }
+        }
+
+        .control-panel-item {
+            background-color: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .control-panel-item h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+        }
+
+        /* Attractive Billing Toggle Switch */
+        .billing-toggle-container {
+            display: flex;
+            justify-content: center;
+            margin: 18px 0 22px 0;
+        }
+
+        .billing-toggle {
+            position: relative;
+            display: inline-flex;
+            background-color: #f1f5f9;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 4px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .billing-slider {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: calc(50% - 4px);
+            height: calc(100% - 8px);
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 999px;
+            box-shadow: 0 3px 8px rgba(16, 185, 129, 0.35);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 1;
+        }
+
+        .billing-toggle.yearly-active .billing-slider {
+            transform: translateX(100%);
+        }
+
+        .billing-option {
+            position: relative;
+            z-index: 2;
+            width: 120px;
+            padding: 9px 14px;
+            margin: 0;
+            background: transparent;
+            border: none;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: color 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .billing-option:hover {
+            background: transparent;
+            color: var(--text);
+        }
+
+        .billing-option.active {
+            color: #ffffff;
+        }
+
+        .billing-option.active:hover {
+            color: #ffffff;
+        }
+
+        .save-pill {
+            font-size: 10px;
+            background-color: #fef3c7;
+            color: #b45309;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        /* Subscription Plan Cards */
+        .plan-card {
+            background-color: #f8fafc;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 15px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .plan-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .plan-card.silver {
+            border-top: 5px solid #94a3b8;
+        }
+
+        .plan-card.gold {
+            border-top: 5px solid #f59e0b;
+        }
+
+        .plan-card.diamond {
+            border-top: 5px solid #06b6d4;
+        }
+
+        .plan-card h3 {
+            margin: 0 0 6px 0;
+            font-size: 18px;
+        }
+
+        .plan-price {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--border);
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .plan-price span {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-light);
+        }
+
+        /* Realistic Burning Price Animation */
+        .plan-price.burning {
+            animation: priceBurn 0.75s ease forwards;
+        }
+
+        @keyframes priceBurn {
+            0% {
+                color: #ffffff;
+                text-shadow: 0 0 4px #fef08a, 0 0 10px #f59e0b, 0 0 18px #ef4444, 0 0 28px #991b1b;
+                background: linear-gradient(90deg, #fef08a, #f59e0b, #ef4444);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                transform: scale(1.08) translateY(-2px);
+                filter: blur(0.4px);
+            }
+            50% {
+                color: #ffffff;
+                text-shadow: 0 0 8px #fef08a, 0 0 16px #ef4444, 0 0 32px #7f1d1d;
+                background: linear-gradient(90deg, #fbbf24, #dc2626, #451a03);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                transform: scale(1.12) translateY(-4px);
+                filter: blur(0.8px);
+            }
+            85% {
+                color: #334155;
+                text-shadow: 0 0 4px #cbd5e1;
+                background: none;
+                -webkit-text-fill-color: #334155;
+                transform: scale(0.97) translateY(1px);
+                filter: blur(0px);
+            }
+            100% {
+                color: var(--text);
+                text-shadow: none;
+                background: none;
+                -webkit-text-fill-color: var(--text);
+                transform: scale(1) translateY(0);
+                filter: blur(0px);
+            }
+        }
+
+        .plan-features {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 18px 0;
+            text-align: left;
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .plan-features li {
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .plan-features li:last-child {
+            border-bottom: none;
+        }
+
+        .plan-features li::before {
+            content: "✓";
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .btn-silver {
+            background-color: #64748b;
+        }
+        .btn-silver:hover {
+            background-color: #475569;
+        }
+
+        .btn-gold {
+            background-color: #d97706;
+        }
+        .btn-gold:hover {
+            background-color: #b45309;
+        }
+
+        .btn-diamond {
+            background-color: #0891b2;
+        }
+        .btn-diamond:hover {
+            background-color: #0e7490;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            background-color: #ffffff;
+            color: var(--text);
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .time-dropdowns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .time-dropdowns select {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.2s;
+            margin-top: 5px;
+        }
+
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background-color: #3b82f6;
+            margin-bottom: 8px;
+        }
+        .btn-secondary:hover {
+            background-color: #2563eb;
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background-color: var(--danger-dark);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="logo-wrapper">
+                <span class="pill pill-left"></span>
+                <h1 class="logo">PillPal</h1>
+                <span class="pill pill-right"></span>
+            </div>
+            <p>IoT Prototype Control Panel</p>
+        </header>
+
+        <!-- Status Card -->
+        <div class="card">
+            <h2>Device Status</h2>
+            <div class="status-badge">
+                <span class="status-dot"></span>
+                System Online & Ready
+            </div>
+        </div>
+
+        <!-- Support & Alarm Management Controls -->
+        <div class="card">
+            <h2>Device Controls</h2>
+            <div class="grid">
+                <!-- Employee Call & Issue Message -->
+                <div class="control-panel-item">
+                    <h3>Assistance Support</h3>
+                    <p style="font-size: 14px; color: var(--text-light); margin-top: 0; margin-bottom: 10px;">Need help with your device or care routine? Send a message or alert staff instantly.</p>
+                    
+                    <div class="form-group" style="margin-bottom: 8px;">
+                        <label for="issueMessage">Describe Issue</label>
+                        <textarea id="issueMessage" placeholder="e.g., Dispenser jammed on slot A"></textarea>
+                    </div>
+                    <button class="btn-secondary" onclick="sendIssue()">Send Issue Message</button>
+                    
+                    <button class="btn-danger" onclick="callEmployee()">Call Employee / Support</button>
+                </div>
+
+                <!-- Add New Alarm -->
+                <div class="control-panel-item">
+                    <h3>Add New Alarm</h3>
+                    <div class="form-group">
+                        <label>Time</label>
+                        <div class="time-dropdowns">
+                            <select id="alarmHour">
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                                <option value="3">3</option>
+                                <option value="4">4</option>
+                                <option value="5">5</option>
+                                <option value="6">6</option>
+                                <option value="7">7</option>
+                                <option value="8">8</option>
+                                <option value="9" selected>9</option>
+                                <option value="10">10</option>
+                                <option value="11">11</option>
+                                <option value="12">12</option>
+                            </select>
+                            <select id="alarmMinute">
+                                <option value="00" selected>00</option>
+                                <option value="05">05</option>
+                                <option value="10">10</option>
+                                <option value="15">15</option>
+                                <option value="20">20</option>
+                                <option value="25">25</option>
+                                <option value="30">30</option>
+                                <option value="35">35</option>
+                                <option value="40">40</option>
+                                <option value="45">45</option>
+                                <option value="50">50</option>
+                                <option value="55">55</option>
+                            </select>
+                            <select id="alarmAmPm">
+                                <option value="AM" selected>AM</option>
+                                <option value="PM">PM</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="medName">Medication Name</label>
+                        <input type="text" id="medName" placeholder="e.g., Calcium">
+                    </div>
+                    <button onclick="addAlarm()">Save Alarm</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscription Plans -->
+        <div class="card">
+            <h2>Subscription Plans</h2>
+            <p style="font-size: 14px; color: var(--text-light); margin-top: -10px; margin-bottom: 10px;">
+                Current Plan: <strong>Basic</strong>
+            </p>
+
+            <!-- Monthly / Yearly Switch -->
+            <div class="billing-toggle-container">
+                <div class="billing-toggle" id="billingToggle">
+                    <div class="billing-slider"></div>
+                    <button type="button" class="billing-option active" id="monthlyBtn" onclick="setBilling('monthly')">Monthly</button>
+                    <button type="button" class="billing-option" id="yearlyBtn" onclick="setBilling('yearly')">Yearly <span class="save-pill">Save</span></button>
+                </div>
+            </div>
+
+            <div class="plans-grid">
+                <div class="plan-card silver">
+                    <div>
+                        <h3>Silver</h3>
+                        <div class="plan-price" id="silverPrice">50 AED <span>/ month</span></div>
+                        <ul class="plan-features">
+                            <li>3-month warranty</li>
+                            <li>Staff assist you faster</li>
+                            <li>24/7 emergency call alerts</li>
+                            <li>Automated low-pill refill reminders</li>
+                            <li>Monthly device health checkups</li>
+                        </ul>
+                    </div>
+                    <button class="btn-silver" onclick="showComingSoon('silver')">Upgrade to Silver</button>
+                </div>
+
+                <div class="plan-card gold">
+                    <div>
+                        <h3>Gold</h3>
+                        <div class="plan-price" id="goldPrice">80 AED <span>/ month</span></div>
+                        <ul class="plan-features">
+                            <li>7-month warranty</li>
+                            <li>Priority 1-on-1 staff support</li>
+                            <li>Staff assist you faster</li>
+                            <li>24/7 emergency call alerts</li>
+                            <li>Automated low-pill refill reminders</li>
+                            <li>Monthly device health checkups</li>
+                            <li>Weekly adherence & health summary reports</li>
+                        </ul>
+                    </div>
+                    <button class="btn-gold" onclick="showComingSoon('gold')">Upgrade to Gold</button>
+                </div>
+
+                <div class="plan-card diamond">
+                    <div>
+                        <h3>Diamond</h3>
+                        <div class="plan-price" id="diamondPrice">135 AED <span>/ month</span></div>
+                        <ul class="plan-features">
+                            <li>1-year warranty</li>
+                            <li>Priority 1-on-1 staff support</li>
+                            <li>Staff assist you faster</li>
+                            <li>24/7 emergency call alerts</li>
+                            <li>Family & caregiver SMS notifications</li>
+                            <li>Automated low-pill refill reminders</li>
+                            <li>Monthly device health checkups</li>
+                            <li>Weekly adherence & health summary reports</li>
+                            <li>Free replacement parts & battery swaps</li>
+                        </ul>
+                    </div>
+                    <button class="btn-diamond" onclick="showComingSoon('diamond')">Upgrade to Diamond</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Centered Modal Overlay (Hidden by default) -->
+    <div class="modal-overlay" id="alarmModal">
+        <div class="modal-box">
+            <div class="modal-icon" id="modalIcon"></div>
+            <p id="modalMessage">New alarm sent to staff. Will be reviewed before medication is set.</p>
+            <button class="btn-ok" onclick="closeModal()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        let currentPeriod = 'monthly';
+        let callTimeout = null;
+
+        const tierIcons = {
+            silver: `<svg width="84" height="48" viewBox="0 0 84 48" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="12,38 24,10 60,10 72,38" fill="#475569"/>
+                <polygon points="14,35 25,13 59,13 70,35" fill="#94a3b8"/>
+                <polygon points="16,32 27,16 57,16 68,32" fill="#cbd5e1"/>
+                <polygon points="18,29 29,19 55,19 66,29" fill="#f1f5f9"/>
+                <polygon points="27,16 57,16 53,20 31,20" fill="#ffffff" opacity="0.7"/>
+            </svg>`,
+            gold: `<svg width="84" height="48" viewBox="0 0 84 48" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="12,38 24,10 60,10 72,38" fill="#92400e"/>
+                <polygon points="14,35 25,13 59,13 70,35" fill="#d97706"/>
+                <polygon points="16,32 27,16 57,16 68,32" fill="#fbbf24"/>
+                <polygon points="18,29 29,19 55,19 66,29" fill="#fef08a"/>
+                <polygon points="27,16 57,16 53,20 31,20" fill="#ffffff" opacity="0.7"/>
+            </svg>`,
+            diamond: `<svg width="64" height="56" viewBox="0 0 64 56" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="16,8 48,8 58,22 32,50 6,22" fill="#06b6d4" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/>
+                <polygon points="16,8 32,50 6,22" fill="#22d3ee"/>
+                <polygon points="16,8 48,8 32,22" fill="#a5f3fc"/>
+                <polygon points="48,8 58,22 32,50" fill="#0891b2"/>
+                <line x1="6" y1="22" x2="58" y2="22" stroke="#0e7490" stroke-width="2"/>
+                <line x1="32" y1="22" x2="32" y2="50" stroke="#0e7490" stroke-width="2"/>
+            </svg>`
+        };
+
+        function setBilling(period) {
+            if (currentPeriod === period) return;
+            currentPeriod = period;
+
+            const toggle = document.getElementById('billingToggle');
+            const monthlyBtn = document.getElementById('monthlyBtn');
+            const yearlyBtn = document.getElementById('yearlyBtn');
+            const silverPrice = document.getElementById('silverPrice');
+            const goldPrice = document.getElementById('goldPrice');
+            const diamondPrice = document.getElementById('diamondPrice');
+
+            const prices = [silverPrice, goldPrice, diamondPrice];
+
+            prices.forEach(priceEl => {
+                priceEl.classList.remove('burning');
+                void priceEl.offsetWidth;
+                priceEl.classList.add('burning');
+            });
+
+            if (period === 'yearly') {
+                toggle.classList.add('yearly-active');
+                yearlyBtn.classList.add('active');
+                monthlyBtn.classList.remove('active');
+
+                setTimeout(() => {
+                    silverPrice.innerHTML = '575 AED <span>/ year</span>';
+                    goldPrice.innerHTML = '900 AED <span>/ year</span>';
+                    diamondPrice.innerHTML = '1550 AED <span>/ year</span>';
+                }, 380);
+            } else {
+                toggle.classList.remove('yearly-active');
+                monthlyBtn.classList.add('active');
+                yearlyBtn.classList.remove('active');
+
+                setTimeout(() => {
+                    silverPrice.innerHTML = '50 AED <span>/ month</span>';
+                    goldPrice.innerHTML = '80 AED <span>/ month</span>';
+                    diamondPrice.innerHTML = '135 AED <span>/ month</span>';
+                }, 380);
+            }
+
+            setTimeout(() => {
+                prices.forEach(priceEl => {
+                    priceEl.classList.remove('burning');
+                });
+            }, 750);
+        }
+
+        function hideModalIcon() {
+            const iconContainer = document.getElementById('modalIcon');
+            iconContainer.innerHTML = '';
+            iconContainer.style.display = 'none';
+        }
+
+        function sendIssue() {
+            const issueText = document.getElementById('issueMessage').value.trim();
+            if (!issueText) {
+                alert("Please type your issue message before sending.");
+                return;
+            }
+            if (callTimeout) clearTimeout(callTimeout);
+            hideModalIcon();
+            document.getElementById('modalMessage').textContent = "Message has been sent to PillPal for review. Will get back soon to you.";
+            document.getElementById('alarmModal').style.display = 'flex';
+            document.getElementById('issueMessage').value = '';
+        }
+
+        function callEmployee() {
+            if (callTimeout) clearTimeout(callTimeout);
+            hideModalIcon();
+            document.getElementById('modalMessage').textContent = "Calling....";
+            document.getElementById('alarmModal').style.display = 'flex';
+
+            // After 3 seconds, change message to "Call failed"
+            callTimeout = setTimeout(() => {
+                document.getElementById('modalMessage').textContent = "Call failed";
+            }, 3000);
+        }
+
+        function addAlarm() {
+            const medInput = document.getElementById('medName').value.trim();
+            
+            if (!medInput) {
+                alert("Please enter a medication name for the alarm.");
+                return;
+            }
+
+            if (callTimeout) clearTimeout(callTimeout);
+            hideModalIcon();
+            document.getElementById('modalMessage').textContent = "New alarm sent to staff. Will be reviewed before medication is set.";
+            document.getElementById('alarmModal').style.display = 'flex';
+            
+            document.getElementById('medName').value = '';
+        }
+
+        function showComingSoon(tier) {
+            if (callTimeout) clearTimeout(callTimeout);
+            const iconContainer = document.getElementById('modalIcon');
+            iconContainer.innerHTML = tierIcons[tier] || '';
+            iconContainer.style.display = 'flex';
+            document.getElementById('modalMessage').textContent = "Feature coming soon!";
+            document.getElementById('alarmModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            if (callTimeout) clearTimeout(callTimeout);
+            document.getElementById('alarmModal').style.display = 'none';
+        }
+    </script>
+
+</body>
+</html>
